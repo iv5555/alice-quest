@@ -89,20 +89,27 @@
     font-size: 0.92em;
     margin-bottom: 18px;
   }
+
+  /* панели скрыты по умолчанию, показываются по очереди */
   .panel {
+    display: none;
     background: rgba(255,255,255,0.96);
     color: #2a1b3d;
     border-radius: 20px;
     padding: 14px;
     margin: 18px 0;
     box-shadow: 0 8px 28px rgba(255,105,180,0.35);
-    opacity: 0;
-    transform: translateY(36px) scale(0.97);
-    transition: all 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
     position: relative;
-    z-index: 2; /* выше заднего снега */
+    z-index: 2;
   }
-  .panel.visible { opacity: 1; transform: translateY(0) scale(1); }
+  .panel.active {
+    display: block;
+    animation: panelIn 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes panelIn {
+    from { opacity: 0; transform: translateY(30px) scale(0.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
   .panel img {
     width: 100%;
     border-radius: 14px;
@@ -146,6 +153,10 @@
     font-family: inherit;
   }
   button:hover { transform: scale(1.06); }
+  .next-btn {
+    background: linear-gradient(135deg, #6a5acd, #9370db);
+    box-shadow: 0 4px 14px rgba(106,90,205,0.45);
+  }
   .final {
     text-align: center;
     background: linear-gradient(135deg, #fff0f7, #ffe4f1);
@@ -279,15 +290,18 @@
   <h1 class="main-title">Квест Хранительницы Чудес ❄️</h1>
   <div class="subtitle">Алиса, сегодня твой день. И магия уже проснулась…</div>
 
-  <div class="panel">
+  <!-- Панель 1 -->
+  <div class="panel" data-step="1">
     <img src="img/panel1.jpg" alt="" onerror="tryJpeg(this)">
     <div class="speech">
       Снег кружится, и в этот день родилась одна особенная девочка… <strong>Алиса!</strong><br><br>
       Сегодня твои варежки стали тёплыми не просто так — в них спрятана магия. Чтобы её разбудить, нужно пройти три испытания.
     </div>
+    <button class="next-btn" onclick="nextStep(1)">Дальше →</button>
   </div>
 
-  <div class="panel">
+  <!-- Панель 2 -->
+  <div class="panel" data-step="2">
     <img src="img/panel2.jpg" alt="" onerror="tryJpeg(this)">
     <div class="speech">
       <strong>Испытание первое.</strong><br>
@@ -295,9 +309,11 @@
     </div>
     <button onclick="toggleHint(this)">Показать подсказку</button>
     <div class="hint">🪞 Загляни в ванную — там тебя ждёт снежинка-подсказка!</div>
+    <button class="next-btn" onclick="nextStep(2)">Дальше →</button>
   </div>
 
-  <div class="panel">
+  <!-- Панель 3 -->
+  <div class="panel" data-step="3">
     <img src="img/panel3.jpg" alt="" onerror="tryJpeg(this)">
     <div class="speech">
       <strong>Испытание второе.</strong><br>
@@ -305,9 +321,11 @@
     </div>
     <button onclick="toggleHint(this)">Показать подсказку</button>
     <div class="hint">📚 Загляни на книжную полку или в свой рюкзак!</div>
+    <button class="next-btn" onclick="nextStep(3)">Дальше →</button>
   </div>
 
-  <div class="panel">
+  <!-- Панель 4 -->
+  <div class="panel" data-step="4">
     <img src="img/panel4.jpg" alt="" onerror="tryJpeg(this)">
     <div class="speech">
       <strong>Испытание третье.</strong><br>
@@ -315,9 +333,11 @@
     </div>
     <button onclick="toggleHint(this)">Показать подсказку</button>
     <div class="hint">☕ На кухне, в шкафчике с кружками, тебя ждёт последняя подсказка!</div>
+    <button class="next-btn" onclick="nextStep(4)">Дальше →</button>
   </div>
 
-  <div class="panel final">
+  <!-- Панель 5 -->
+  <div class="panel final" data-step="5">
     <img src="img/panel5.jpg" alt="" onerror="tryJpeg(this)">
     <div class="speech" style="background:#fff; border-left-color:#ff1493;">
       🎉 <strong>Алиса, ты прошла квест!</strong> 🎉<br><br>
@@ -337,13 +357,28 @@
 </div>
 
 <script>
+  // --- Старт квеста ---
   function startQuest() {
     document.getElementById('start-screen').classList.add('hidden');
+    // показываем первую панель
+    document.querySelector('.panel[data-step="1"]').classList.add('active');
     setTimeout(() => {
       document.getElementById('quest-content').scrollIntoView({ behavior: 'smooth' });
     }, 300);
   }
 
+  // --- Переход к следующей панели ---
+  function nextStep(current) {
+    const next = document.querySelector(`.panel[data-step="${current + 1}"]`);
+    if (!next) return;
+    next.classList.add('active');
+    // плавно скроллим к новой панели
+    setTimeout(() => {
+      next.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 100);
+  }
+
+  // --- Поддержка .jpeg ---
   function tryJpeg(img) {
     if (!img.dataset.tried) {
       img.dataset.tried = '1';
@@ -353,18 +388,14 @@
     }
   }
 
-  const panels = document.querySelectorAll('.panel');
-  const observer = new IntersectionObserver(entries => {
-    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
-  }, { threshold: 0.12 });
-  panels.forEach(p => observer.observe(p));
-
+  // --- Подсказки ---
   function toggleHint(btn) {
     const hint = btn.nextElementSibling;
     hint.classList.toggle('show');
     btn.textContent = hint.classList.contains('show') ? 'Скрыть подсказку' : 'Показать подсказку';
   }
 
+  // --- Кнопка подарка ---
   function openGift() {
     const msg = document.getElementById('secretMsg');
     const wrap = document.getElementById('bdayWrap');
